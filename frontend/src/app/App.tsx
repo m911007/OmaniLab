@@ -5,6 +5,7 @@ import { AuthProvider } from '@/core/auth';
 import { Loading } from '@/core/components/States';
 import { Shell } from './Shell';
 
+const InternationalTradePage = lazy(() => import('@/modules/trade/InternationalTradePage'));
 const HomePage = lazy(() => import('@/modules/home/HomePage'));
 const ImpactPage = lazy(() => import('@/modules/impact/ImpactPage'));
 const IndicatorPage = lazy(() => import('@/modules/indicator/IndicatorPage'));
@@ -105,6 +106,7 @@ export function App() {
               <Route path="prices-living/:tab?" element={<PricesLivingHub />} />
               <Route path="money/:tab?" element={<MoneyHub />} />
               <Route path="external/trade" element={<Moved to="/trade" />} />
+              <Route path="international-trade" element={<InternationalTradePage />} />
               <Route path="external/:tab?" element={<ExternalHub />} />
               <Route path="population/:tab?" element={<PopulationHub />} />
               <Route path="human/society" element={<Moved to="/human/health" />} />

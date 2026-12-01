@@ -11,9 +11,10 @@ import { modesFor, type Mode } from '../chartModes';
 import { OilToggle } from './OilToggle';
 import { BARS_ICON, LINES_ICON, PIE_ICON, RANK_ICON, STACK_ICON } from './Segmented';
 import { useOilOverlay } from '../oilOverlay';
+import { DonutChartView } from './DonutChartView';
 import { LineChartView } from './LineChartView';
 import { Empty, ErrorState, Loading } from './States';
-import { Segmented } from './Segmented';
+import { DONUT_ICON, Segmented } from './Segmented';
 import { SourcesPanel } from './SourcesPanel';
 
 interface Props {
@@ -21,6 +22,8 @@ interface Props {
   subtitle?: string;
   lines: readonly LineSpec[];
   kind?: 'line' | 'columns' | 'stacked';
+  allowRangeBand?: boolean;
+  donutLabel?: string;
   from?: string;
   to?: string;
   /** توقعات IMF: الخط المتقطع يبدأ من سنة إصدار WEO */
@@ -56,7 +59,7 @@ export interface RangeOption {
 }
 
 /** مخطط معرَّف بالتكوين: يجلب خطوطه ويرسمها مع مصدرها وحداثتها وجدولها البديل. هكذا تُضاف الرسوم دون كود رسم جديد. */
-export function SeriesChart({ title, subtitle, lines, kind = 'line', from, to, imfForecast, forecastFromYear, note, callout, height, last, explain, primary: primaryCode = 'OMN', oil: showOil = false, ranges, defaultRange, wide, extraActions }: Props) {
+export function SeriesChart({ title, subtitle, lines, kind = 'line', allowRangeBand, donutLabel, from, to, imfForecast, forecastFromYear, note, callout, height, last, explain, primary: primaryCode = 'OMN', oil: showOil = false, ranges, defaultRange, wide, extraActions }: Props) {
   const [oilOn, setOilOn] = useState(true);
   const oilOverlay = useOilOverlay(showOil && oilOn);
   const [pieAt, setPieAt] = useState<string | null>(null);
@@ -148,7 +151,14 @@ export function SeriesChart({ title, subtitle, lines, kind = 'line', from, to, i
         { value: 'rank', label: 'ترتيب بآخر قيمة', icon: RANK_ICON },
         { value: 'table', label: 'جدول' },
       ]
-    : modeViews;
+    : donutLabel
+      ? (() => {
+          const base = modeViews ?? [{ value: 'chart', label: 'مخطط' }, { value: 'table', label: 'جدول' }];
+          const donut: ViewOption = { value: 'donut', label: donutLabel, icon: DONUT_ICON };
+          const at = base.findIndex((option) => option.value === 'table');
+          return at < 0 ? [...base, donut] : [...base.slice(0, at), donut, ...base.slice(at)];
+        })()
+      : modeViews;
 
   return (
     <ChartCard
@@ -166,20 +176,22 @@ export function SeriesChart({ title, subtitle, lines, kind = 'line', from, to, i
       onViewChange={setView}
       extra={(v) => (comparable && (v === 'compare' || v === 'rank') ? <AddCountries lines={lines} extra={extra} onChange={setExtra} /> : null)}
     >
-      {() => (
+      {(chartView) => (
         <>
           {primary.isLoading ? (
             <Loading height={height ?? 280} />
           ) : primary.error ? (
             <ErrorState error={primary.error} />
-          ) : series.length === 0 ? (
+          ) : series.length === 0 || (chartView === 'donut' && series.length !== activeLines.length) ? (
             <Empty />
+          ) : chartView === 'donut' ? (
+            <DonutChartView series={series} unit={unit} label={donutLabel ?? title} />
           ) : comparable && view === 'rank' ? (
             <RankView series={series} unit={unit} highlight={primaryCode} />
           ) : !comparable && mode === 'pie' ? (
             <CompositionPie series={series} categories={categoriesOf(series)} unit={unit} period={pieAt} onPeriod={setPieAt} />
           ) : (comparable ? kind === 'line' : mode === 'lines') ? (
-            <LineChartView series={series} unit={unit} forecastFrom={forecastFrom} height={height} oil={oilOverlay} />
+            <LineChartView series={series} unit={unit} forecastFrom={forecastFrom} height={height} oil={oilOverlay} allowRangeBand={allowRangeBand} />
           ) : (
             <ColumnChartView series={series} unit={unit} forecastFrom={forecastFrom} stacked={kind === 'stacked' && (comparable || mode === 'stack')} height={height} last={last} oil={oilOverlay} totalLabel={!comparable && mode === 'stack' ? 'الإجمالي' : undefined} signColors={kind === 'columns' && series.length === 1 && series[0].points.some((p) => p[1] < 0) && series[0].points.some((p) => p[1] > 0)} />
           )}

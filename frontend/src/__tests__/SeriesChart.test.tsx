@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SwitchChart } from '@/core/components/SwitchChart';
 import { SeriesChart } from '@/core/components/SeriesChart';
 import { dataset } from './fixtures';
 
@@ -29,6 +30,46 @@ describe('SeriesChart', () => {
     await waitFor(() => expect(screen.getByRole('table')).toBeInTheDocument());
     expect(screen.getByText('2.4')).toBeInTheDocument();
     expect(screen.getByText('1.6')).toBeInTheDocument();
+  });
+
+  it('يبدّل إلى توزيع الإنفاق ويمرّ على السنوات المكتملة فقط', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: URL) => {
+      if (url.pathname.includes('crosschecks')) return { ok: true, status: 200, json: async () => ({ data: [] }) } as Response;
+      const indicator = url.searchParams.get('indicator') === 'test.investment' ? 'test.investment' : 'test.civil';
+      const points = indicator === 'test.investment'
+        ? [['2020', 1], ['2022', 3]]
+        : [['2020', 3], ['2021', 2], ['2022', 3]];
+      return { ok: true, status: 200, json: async () => ({
+        ...payload,
+        indicator: { ...payload.indicator, key: indicator },
+        series: [{ ...payload.series[0], points }],
+      }) } as Response;
+    }));
+    const lines = [
+      { indicator: 'test.civil', entity: 'OMN', label: 'مدني' },
+      { indicator: 'test.investment', entity: 'OMN', label: 'استثماري' },
+    ];
+    renderChart(<SwitchChart title="الصرف" variants={[
+      { value: 'lines', label: 'حسب الوجه', donutLabel: 'توزيع الإنفاق', lines },
+      { value: 'total', label: 'الإجمالي', kind: 'columns', lines: [lines[0]] },
+    ]} />);
+
+    const views = await screen.findByRole('group', { name: 'طريقة العرض' });
+    expect(within(views).getByRole('button', { name: 'مخطط' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(views).getByRole('button', { name: 'جدول' })).toBeInTheDocument();
+    fireEvent.click(within(views).getByRole('button', { name: 'توزيع الإنفاق' }));
+    const slider = await screen.findByRole('slider', { name: 'السنة' });
+    expect(slider).toHaveAttribute('aria-valuetext', '2022');
+
+    fireEvent.change(slider, { target: { value: '0' } });
+    expect(slider).toHaveAttribute('aria-valuetext', '2020');
+    expect(screen.getByText('75%')).toBeInTheDocument();
+    expect(screen.getByText('25%')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'الإجمالي' }));
+    expect(screen.queryByRole('button', { name: 'توزيع الإنفاق' })).not.toBeInTheDocument();
+    const totalViews = await screen.findByRole('group', { name: 'طريقة العرض' });
+    expect(within(totalViews).getAllByRole('button')[0]).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('الرسم الذي فيه عُمان ودول أخرى يبدأ بعُمان وحدها ثم يقارن عند الطلب بطلب واحد لكل المؤشر', async () => {

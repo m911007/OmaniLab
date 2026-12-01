@@ -12,6 +12,7 @@ export interface ChartVariant {
   /** نوع الرسم لهذا المؤشر (الافتراضي line) */
   kind?: 'line' | 'columns' | 'stacked';
   /** خيارات خاصة بهذا المؤشر (تحلّ محل خيارات الرسم العامة) */
+  donutLabel?: string;
   from?: string;
   last?: number;
   oil?: boolean;
@@ -19,7 +20,7 @@ export interface ChartVariant {
   note?: string;
 }
 
-type Props = Omit<React.ComponentProps<typeof SeriesChart>, 'lines' | 'subtitle'> & { variants: readonly ChartVariant[]; subtitle?: string; defaultVariant?: string; onVariantChange?: (value: string) => void };
+type Props = Omit<React.ComponentProps<typeof SeriesChart>, 'lines' | 'subtitle' | 'donutLabel'> & { variants: readonly ChartVariant[]; subtitle?: string; defaultVariant?: string; onVariantChange?: (value: string) => void };
 
 /** رسم واحد بمبدّل: عدة مؤشرات متقاربة المعنى في بطاقة واحدة يختار القارئ بينها، فيوفّر المساحة ويتيح المقارنة السريعة. */
 export function SwitchChart({ variants, defaultVariant, subtitle, onVariantChange, ...rest }: Props) {
@@ -29,14 +30,16 @@ export function SwitchChart({ variants, defaultVariant, subtitle, onVariantChang
     onVariantChange?.(v);
   };
   const current = variants.find((v) => v.value === value) ?? variants[0];
+  const comparable = current.lines.some((line) => line.entity !== (rest.primary ?? 'OMN'));
   return (
     <SeriesChart
-      // الرسم متعدد الكيانات له وضع «مقارنة» مستقل، فيُعاد بناؤه عند الانتقال إليه أو منه
-      key={current.lines.some((l) => l.entity !== (rest.primary ?? 'OMN')) ? 'multi' : 'single'}
+      // أعد العرض الافتراضي عند تغيّر خيارات العرض المتاحة
+      key={`${comparable}-${Boolean(current.donutLabel)}`}
       {...rest}
       subtitle={current.subtitle ?? subtitle}
       lines={current.lines}
       kind={current.kind ?? 'line'}
+      donutLabel={current.donutLabel}
       from={current.from ?? rest.from}
       last={current.last ?? rest.last}
       oil={current.oil ?? rest.oil}

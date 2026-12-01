@@ -14,12 +14,13 @@ interface Props {
   limit?: number;
   maxPeriod?: string;
   subtitle?: string;
+  wide?: boolean;
   /** فترة ثابتة للترتيب بدل آخر فترة لدى الكيان المُبرَز (للمؤشرات التي قد لا يملكها) */
   period?: string;
 }
 
 /** ترتيب الدول في مؤشر لآخر سنة متاحة لدى الكيان المُبرَز: أعلى N، ثم موقع الكيان إن لم يكن بينها. */
-export function WorldRankCard({ title, indicator, highlight = 'OMN', limit = 10, maxPeriod, subtitle, period: fixedPeriod }: Props) {
+export function WorldRankCard({ title, indicator, highlight = 'OMN', limit = 10, maxPeriod, subtitle, wide, period: fixedPeriod }: Props) {
   const latest = useLatest(highlight, [indicator], maxPeriod);
   const period = fixedPeriod ?? latest.data?.items[0]?.period ?? '';
   const ranking = useRanking({ indicator, period, limit, type: 'country', highlight });
@@ -48,6 +49,7 @@ export function WorldRankCard({ title, indicator, highlight = 'OMN', limit = 10,
   return (
     <ChartCard
       title={title}
+      wide={wide}
       subtitle={[subtitle, period && formatPeriod(period), ranking.data?.indicator.unit].filter(Boolean).join(' — ')}
       datasets={ranking.data ? [ranking.data.dataset] : []}
       note={ranking.data ? `الترتيب بين ${ranking.data.count} دولة.` : undefined}

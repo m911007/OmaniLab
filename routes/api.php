@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\EntityController;
 use App\Http\Controllers\Api\V1\FirmController;
 use App\Http\Controllers\Api\V1\IndicatorController;
 use App\Http\Controllers\Api\V1\InsightController;
+use App\Http\Controllers\Api\V1\InternationalTradeController;
 use App\Http\Controllers\Api\V1\MarketIntelController;
 use App\Http\Controllers\Api\V1\ObservationController;
 use App\Http\Controllers\Api\V1\OrgPriceController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Api\V1\RelationController;
 use App\Http\Controllers\Api\V1\SecretController;
 use App\Http\Controllers\Api\V1\SeriesController;
 use App\Http\Controllers\Api\V1\StartupController;
+use App\Http\Controllers\Api\V1\TradeExplorerController;
 use App\Http\Controllers\Api\V1\UploadController;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +42,15 @@ Route::prefix('v1')->middleware('throttle:600,1')->group(function () {
     Route::get('relations', [RelationController::class, 'index']);
     Route::get('relations/series', [RelationController::class, 'series']);
     Route::get('overview', OverviewController::class);
+    Route::get('international-trade/availability', [InternationalTradeController::class, 'availability']);
+    Route::get('international-trade', InternationalTradeController::class)->middleware('throttle:30,1');
+    Route::prefix('trade-explorer')->middleware('throttle:300,1')->controller(TradeExplorerController::class)->group(function () {
+        Route::get('meta', 'meta');
+        Route::get('matrix', 'matrix');
+        Route::get('trend', 'trend');
+        Route::get('lines', 'lines');
+        Route::get('tariffs', 'tariffs')->middleware('throttle:30,1');
+    });
     Route::middleware('throttle:30,1')->group(function () {
         Route::get('market-intel/products', [MarketIntelController::class, 'products']);
         Route::get('market-intel/catalog', [MarketIntelController::class, 'catalog']);

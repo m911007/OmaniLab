@@ -35,3 +35,5 @@ export const BARS_ICON = svg('M4 20v-8h3v8M10 20V6h3v14M16 20v-11h3v11M3 20h18')
 export const BALANCE_ICON = svg('M3 12h18M7 12V5M12 12v7M17 12V8');
 export const RANK_ICON = svg('M4 6h14M4 12h9M4 18h5');
 export const SHARE_ICON = svg('M4 4h16v16H4zM4 10h16M4 15h16');
+
+export const DONUT_ICON = svg('M12 3a9 9 0 1 0 9 9h-5a4 4 0 1 1-4-4zM15 3.6A9 9 0 0 1 20.4 9H15z');

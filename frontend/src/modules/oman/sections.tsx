@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Section } from '@/core/components/PageHead';
 import { TABLE_ICON } from '@/core/components/Segmented';
+import { SeriesChart } from '@/core/components/SeriesChart';
 import { SwitchChart } from '@/core/components/SwitchChart';
 import { gccLines } from '@/core/groups';
 import { oman } from '@/core/lines';
@@ -18,21 +19,37 @@ const onr = (indicator: string, label: string, color?: string) => ({ ...on(indic
 const omr = <T extends object>(lines: readonly T[]) => lines.map((l) => ({ ...l, omr: true }));
 const H = 340;
 
+function GrowthAnalysisButton({ active, onClick }: { active: boolean; onClick: () => void }) {
+  return <button type="button" className={`btn btn-analysis${active ? ' active' : ''}`} aria-pressed={active} onClick={onClick} title="تحليل المؤشر مع النفط والسكان ومعاملات الارتباط">{TABLE_ICON}<span>تحليل وارتباط</span></button>;
+}
+
 export function GrowthSection() {
   const [analysis, setAnalysis] = useState(false);
+  const [perCapitaAnalysis, setPerCapitaAnalysis] = useState(false);
   const [growthVariant, setGrowthVariant] = useState('growth');
   return (
         <Section id="growth" title="النمو والناتج">
-          <SwitchChart wide height={H} title="النمو والناتج المحلي" onVariantChange={setGrowthVariant} extraActions={<button type="button" className={`btn btn-analysis${analysis ? ' active' : ''}`} aria-pressed={analysis} onClick={() => setAnalysis((v) => !v)} title="تحليل المؤشر المختار مع النفط والسكان ومعاملات الارتباط">{TABLE_ICON}<span>تحليل وارتباط</span></button>} variants={[
+          <SwitchChart wide height={H} title="النمو والناتج المحلي" onVariantChange={setGrowthVariant} extraActions={<GrowthAnalysisButton active={analysis} onClick={() => setAnalysis((v) => !v)} />} variants={[
             { value: 'growth', label: 'نمو الناتج الحقيقي', subtitle: '% — صندوق النقد (الخط المتقطع توقعات)', lines: oman('imf.NGDP_RPCH', 'عُمان'), from: '2005', oil: true, imfForecast: true },
             { value: 'gdp', label: 'الناتج الجاري', subtitle: 'صندوق النقد — محوَّل من الدولار', lines: omr(oman('imf.NGDPD', 'صندوق النقد')), from: '2005', oil: true, imfForecast: true },
-            { value: 'pc', label: 'نصيب الفرد', subtitle: 'صندوق النقد — محوَّل من الدولار', lines: omr(oman('imf.NGDPDPC', 'عُمان')), from: '2005', oil: true, imfForecast: true },
             { value: 'quarterly', label: 'الناتج الفصلي', subtitle: 'المركز الإحصائي الخليجي (محوَّل من الدولار)، مع سعر النفط العُماني (متوسط الفصل)', kind: 'columns', last: 24, oil: true, lines: [onr('gccstat.GDP_CUR_Q', 'الناتج الفصلي (جارٍ)')] },
             { value: 'ppp', label: 'بتعادل القوة الشرائية', subtitle: 'صندوق النقد — بالدولار الدولي (وحدة مقارنة بين الدول، لا تُحوَّل إلى الريال)', from: '2005', imfForecast: true, lines: oman('imf.PPPGDP', 'عُمان') },
             { value: 'world', label: 'حصتها من الناتج العالمي', subtitle: '% بتعادل القوة الشرائية', from: '2005', imfForecast: true, lines: oman('imf.PPPSH', 'عُمان') },
             { value: 'ncsi', label: 'الجارية والثابتة', subtitle: 'الحسابات القومية الرسمية — مليون ريال', kind: 'columns', last: 14, lines: [on('ncsi.GDP_CURRENT', 'الأسعار الجارية', 'var(--series-1)'), on('ncsi.GDP_CONSTANT', 'الأسعار الثابتة', 'var(--series-2)')] },
           ]} />
           {analysis && <GrowthAnalysis focus={growthVariant} />}
+          <SeriesChart
+            wide
+            height={H}
+            title="نصيب الفرد من الناتج المحلي"
+            subtitle="صندوق النقد — محوَّل إلى الريال العُماني"
+            lines={omr(oman('imf.NGDPDPC', 'عُمان'))}
+            from="2005"
+            oil
+            imfForecast
+            extraActions={<GrowthAnalysisButton active={perCapitaAnalysis} onClick={() => setPerCapitaAnalysis((v) => !v)} />}
+          />
+          {perCapitaAnalysis && <GrowthAnalysis focus="pc" />}
         </Section>
   );
 }
@@ -40,13 +57,18 @@ export function GrowthSection() {
 export function StructureSection() {
   return (
         <Section id="structure" title="الهيكل الاقتصادي والاستثمار" lead="كم تعتمد عُمان على النفط؟ وكيف تتوزع القيمة المضافة بين القطاعات؟ وهل يكفي الادخار لتمويل الاستثمار؟">
-          <SwitchChart wide height={H} title="هيكل الاقتصاد والتنويع" variants={[
-            { value: 'sectors', label: 'القطاعات', subtitle: '% من الناتج (القيمة المضافة)', kind: 'columns', from: '2000', lines: [on('wb.NV.SRV.TOTL.ZS', 'الخدمات', 'var(--series-1)'), on('wb.NV.IND.TOTL.ZS', 'الصناعة (تشمل النفط)', 'var(--series-2)'), on('wb.NV.AGR.TOTL.ZS', 'الزراعة والأسماك', 'var(--series-3)')] },
-            { value: 'manuf', label: 'التصنيع', subtitle: '% من الناتج', from: '2000', lines: gccLines('wb.NV.IND.MANF.ZS') },
-            { value: 'rent', label: 'ريع النفط', subtitle: '% من الناتج', from: '1990', lines: gccLines('wb.NY.GDP.PETR.RT.ZS') },
-            { value: 'invest', label: 'الاستثمار والادخار', subtitle: '% من الناتج', from: '2000', lines: [on('wb.NE.GDI.TOTL.ZS', 'تكوين رأس المال', 'var(--series-1)'), on('wb.NY.GNS.ICTR.ZS', 'الادخار الإجمالي', 'var(--series-2)')] },
-            { value: 'cons', label: 'الاستهلاك الحكومي', subtitle: '% من الناتج', from: '2000', lines: gccLines('wb.NE.CON.GOVT.ZS') },
+          <SeriesChart wide height={H} title="القطاعات" subtitle="% من الناتج (القيمة المضافة)" kind="columns" from="2000" lines={[
+            on('wb.NV.SRV.TOTL.ZS', 'الخدمات', 'var(--series-1)'),
+            on('wb.NV.IND.TOTL.ZS', 'الصناعة (تشمل النفط)', 'var(--series-2)'),
+            on('wb.NV.AGR.TOTL.ZS', 'الزراعة والأسماك', 'var(--series-3)'),
           ]} />
+          <SeriesChart wide height={H} title="التصنيع" subtitle="% من الناتج" from="2000" lines={gccLines('wb.NV.IND.MANF.ZS')} />
+          <SeriesChart wide height={H} title="ريع النفط" subtitle="% من الناتج" from="1990" lines={gccLines('wb.NY.GDP.PETR.RT.ZS')} />
+          <SeriesChart wide height={H} title="الاستثمار والادخار" subtitle="% من الناتج" from="2000" lines={[
+            on('wb.NE.GDI.TOTL.ZS', 'تكوين رأس المال', 'var(--series-1)'),
+            on('wb.NY.GNS.ICTR.ZS', 'الادخار الإجمالي', 'var(--series-2)'),
+          ]} />
+          <SeriesChart wide height={H} title="الاستهلاك الحكومي" subtitle="% من الناتج" from="2000" lines={gccLines('wb.NE.CON.GOVT.ZS')} />
         </Section>
   );
 }

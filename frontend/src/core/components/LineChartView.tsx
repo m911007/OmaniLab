@@ -20,6 +20,7 @@ interface Props {
   zeroLine?: boolean;
   /** سعر النفط كخط متقطع على محور ثانوي (سياق للقراءة) */
   oil?: OilOverlay | null;
+  allowRangeBand?: boolean;
 }
 
 /** متوسط متحرك لآخر n نقاط (يبدأ بعد اكتمال النافذة). */
@@ -56,8 +57,8 @@ export const MAX_LINES = 4;
  * يختار الشكل بحسب البيانات: أرقام منفردة إن قلّت النقاط، ونطاق «بقية الدول» إن زادت الخطوط عن أربعة،
  * ومتوسط متحرك اختياري للشهري المتذبذب، وعرض «مؤشَّر = 100» على محور واحد بديلًا عن محور النفط الثاني.
  */
-export function LineChartView({ series, unit, height = 280, forecastFrom, zeroLine = true, oil = null }: Props) {
-  const many = series.length > MAX_LINES;
+export function LineChartView({ series, unit, height = 280, forecastFrom, zeroLine = true, oil = null, allowRangeBand = true }: Props) {
+  const canShowRangeBand = allowRangeBand && series.length > MAX_LINES;
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   const [mode, setMode] = useState<'band' | 'lines'>('lines');
   const [scale, setScale] = useState<'dual' | 'indexed'>('dual');
@@ -67,7 +68,7 @@ export function LineChartView({ series, unit, height = 280, forecastFrom, zeroLi
   const canIndex = Boolean(oil) && series.length > 0 && series.every((s) => s.points.length > 1 && s.points.every((p) => p[1] > 0));
   const indexed = canIndex && scale === 'indexed';
   const smoothN = monthly ? Number(smooth) : 0;
-  const band = many && mode === 'band';
+  const band = canShowRangeBand && mode === 'band';
 
   const shaped = useMemo<SeriesItem[]>(
     () => series.map((s) => {
@@ -156,9 +157,9 @@ export function LineChartView({ series, unit, height = 280, forecastFrom, zeroLi
 
   return (
     <div>
-      {(many || canIndex || monthly) && (
+      {(canShowRangeBand || canIndex || monthly) && (
         <div className="chart-modes">
-          {many && <Segmented label="طريقة العرض" value={mode} onChange={setMode} options={[{ value: 'band', label: `${series[0].label} ونطاق البقية` }, { value: 'lines', label: 'كل الخطوط' }]} />}
+          {canShowRangeBand && <Segmented label="طريقة العرض" value={mode} onChange={setMode} options={[{ value: 'band', label: `${series[0].label} ونطاق البقية` }, { value: 'lines', label: 'كل الخطوط' }]} />}
           {canIndex && <Segmented label="مقياس النفط" value={scale} onChange={setScale} options={[{ value: 'dual', label: 'محوران' }, { value: 'indexed', label: 'مؤشَّر = 100' }]} />}
           {monthly && <Segmented label="التنعيم" value={smooth} onChange={setSmooth} options={[{ value: '0', label: 'الأصل' }, { value: '3', label: 'متوسط 3 أشهر' }, { value: '12', label: '12 شهرًا' }]} />}
         </div>

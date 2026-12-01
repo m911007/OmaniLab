@@ -6,6 +6,13 @@ const svg = (d: string): ReactNode => (
   </svg>
 );
 
+const tradeIcon = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 8h17m-4-4 4 4-4 4" stroke="var(--accent)" />
+    <path d="M21 16H4m4-4-4 4 4 4" stroke="var(--series-2)" />
+  </svg>
+);
+
 export interface NavItem {
   to: string;
   label: string;
@@ -77,6 +84,7 @@ export const NAV: NavGroup[] = [
       { to: '/gcc', label: 'دول الخليج', icon: svg('M12 3l9 5v8l-9 5-9-5V8z') },
       { to: '/peers', label: 'دول المقارنة', icon: svg('M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5') },
       { to: '/world', label: 'دول وأسواق العالم', icon: svg('M12 21a9 9 0 100-18 9 9 0 000 18zM3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 010 18M12 3a14 14 0 000 18') },
+      { to: '/international-trade', label: 'التجارة الدولية', icon: tradeIcon },
       { to: '/global', label: 'الاقتصاد العالمي', icon: svg('M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18') },
       { to: '/commodities', label: 'النفط والسلع العالمية', icon: svg('M12 2s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z') },
       { to: '/world-companies', label: 'الشركات العالمية', icon: svg('M3 21h18M6 21V9h5v12M13 21V3h5v18M8 12h1M8 16h1M15 7h1M15 11h1M15 15h1') },
