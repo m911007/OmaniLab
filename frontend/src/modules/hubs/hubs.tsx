@@ -10,10 +10,7 @@ import { HubPage } from '@/core/components/HubPage';
  */
 
 const FiscalOverviewTab = lazy(() => import('@/modules/fiscal/FiscalOverviewTab'));
-const FiscalRevenueTab = lazy(() => import('@/modules/fiscal/FiscalRevenueTab'));
-const FiscalSpendingTab = lazy(() => import('@/modules/fiscal/FiscalSpendingTab'));
 const FiscalDebtTab = lazy(() => import('@/modules/fiscal/FiscalDebtTab'));
-const FiscalGulfTab = lazy(() => import('@/modules/fiscal/FiscalGulfTab'));
 const GrowthOverviewTab = lazy(() => import('@/modules/growth/GrowthTabs').then((m) => ({ default: m.GrowthOverviewTab })));
 const GrowthDemandTab = lazy(() => import('@/modules/growth/GrowthTabs').then((m) => ({ default: m.GrowthDemandTab })));
 const GrowthGulfTab = lazy(() => import('@/modules/growth/GrowthTabs').then((m) => ({ default: m.GrowthGulfTab })));
@@ -91,14 +88,11 @@ export function PricesLivingHub() {
 
 export function FiscalHub() {
   return (
-    <HubPage section={MACRO} title="المالية العامة" base="/fiscal" related={[['/impact#oil-balance-debt', 'النفط والرصيد والدين'], ['/energy', 'سعر النفط'], ['/commodities', 'حساسية الميزانية للنفط'], ['/gcc', 'الميزانية في الخليج']]}
+    <HubPage section={MACRO} title="المالية العامة" base="/fiscal" overviewAnchors={[{ id: 'revenue-composition', label: 'الإيرادات' }, { id: 'spending', label: 'الإنفاق' }]} related={[['/impact#oil-balance-debt', 'النفط والرصيد والدين'], ['/energy', 'سعر النفط'], ['/commodities', 'حساسية الميزانية للنفط'], ['/gcc', 'الميزانية في الخليج']]}
       lead="هل المالية العامة في وضع صحي؟ من أين تأتي إيرادات الدولة وأين تُنفق، وكيف يُموَّل العجز، وما موقع عُمان بين جيرانها — بأرقام وزارة المالية الفعلية."
       tabs={[
         { slug: 'overview', label: 'الصورة العامة', render: () => <FiscalOverviewTab /> },
-        { slug: 'revenue', label: 'الإيرادات', render: () => <FiscalRevenueTab /> },
-        { slug: 'spending', label: 'الإنفاق', render: () => <FiscalSpendingTab /> },
         { slug: 'debt', label: 'الدين والتمويل', render: () => <FiscalDebtTab /> },
-        { slug: 'gulf', label: 'الخليج', render: () => <FiscalGulfTab /> },
       ]} />
   );
 }

@@ -1,9 +1,10 @@
+import { FiscalComparison } from './FiscalComparison';
 import { Section } from '@/core/components/PageHead';
 import { SeriesChart } from '@/core/components/SeriesChart';
 import { SwitchChart } from '@/core/components/SwitchChart';
 import { CreditRatings } from '@/modules/oman/CreditRatings';
 import { oman } from '@/core/lines';
-import { FinancingMix } from './GovSpending';
+import { FINANCING_CATEGORIES, FinancingMix } from './GovSpending';
 import { InterestBurden } from './InterestBurden';
 
 const on = (indicator: string, label: string, color?: string) => ({ indicator, entity: 'OMN', label, color });
@@ -13,6 +14,7 @@ export default function FiscalDebtTab() {
   return (
     <>
       <Section id="financing" title="كيف يُموَّل العجز؟" lead="من الاقتراض الخارجي والمحلي والاحتياطيات: مجموع وسائل التمويل يساوي العجز، وفي سنوات الفائض يظهر سدادًا للديون أو ادخارًا.">
+        <FiscalComparison title="مقارنة بنود التمويل بين سنتين" categories={FINANCING_CATEGORIES} />
         <FinancingMix />
       </Section>
       <Section id="debt" title="حجم الدين واستدامته" lead="الدين نسبةً من الناتج، وما يتبقى منه بعد الأصول، وعبء فوائده على الإيراد. الخط المتقطع توقعات صندوق النقد.">

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { CartesianGrid, LabelList, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, Cell, LabelList, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartCard } from '@/core/components/ChartCard';
 import { Empty, ErrorState, Loading } from '@/core/components/States';
 import { formatNumber } from '@/core/format';
@@ -24,6 +24,8 @@ interface Props {
   yLabel: string;
   /** بعرض الشبكة كلها */
   wide?: boolean;
+  responseUnit?: string;
+  highlightedYear?: string;
 }
 
 const LAST = Number(lastActualYear());
@@ -32,7 +34,7 @@ const LAST = Number(lastActualYear());
  * حساسية مؤشر عُماني لسعر النفط: كل سنة نقطة (متوسط سعر نفط عُمان السنوي، قيمة المؤشر)، وخط انحدار بالمربعات الصغرى.
  * تقدير إحصائي وصفي للعلاقة التاريخية، لا توقع ولا علاقة سببية؛ ويُعرض معامل التحديد وعدد السنوات ليحكم القارئ.
  */
-export function OilFiscalSensitivity({ title, indicator, yLabel, wide }: Props) {
+export function OilFiscalSensitivity({ title, indicator, yLabel, wide, responseUnit, highlightedYear }: Props) {
   const lines = useMemo<LineSpec[]>(
     () => [
       { indicator: 'ncsi.OIL_PRICE', entity: 'OMN', label: 'نفط عُمان' },
@@ -60,7 +62,7 @@ export function OilFiscalSensitivity({ title, indicator, yLabel, wide }: Props) 
   const xs = pairs?.map((p) => p[1]) ?? [];
   const x0 = Math.min(...xs);
   const x1 = Math.max(...xs);
-  const breakeven = reg && reg.slope > 0 && reg.r2 >= 0.4 ? -reg.intercept / reg.slope : null;
+  const breakeven = !responseUnit && reg && reg.slope > 0 && reg.r2 >= 0.4 ? -reg.intercept / reg.slope : null;
 
   return (
     <ChartCard
@@ -70,7 +72,7 @@ export function OilFiscalSensitivity({ title, indicator, yLabel, wide }: Props) 
       datasets={datasets}
       table={table ?? undefined}
       note="تقدير وصفي للعلاقة التاريخية، لا توقعًا ولا علاقة سببية."
-      explain={SENSITIVITY}
+      explain={responseUnit ? undefined : SENSITIVITY}
     >
       {isLoading ? (
         <Loading height={300} />
@@ -81,7 +83,7 @@ export function OilFiscalSensitivity({ title, indicator, yLabel, wide }: Props) 
       ) : (
         <>
           <p style={{ marginBottom: 8 }}>
-            كل <strong className="num">10</strong> دولارات في سعر النفط ارتبطت تاريخيًا بتغيّر قدره <strong className="num">{formatNumber(reg.slope * 10, 1)}</strong> نقطة مئوية في «{yLabel}» (معامل التحديد{' '}
+            كل <strong className="num">10</strong> دولارات في سعر النفط ارتبطت تاريخيًا بتغيّر قدره <strong className="num">{formatNumber(reg.slope * 10, 1)}</strong> {responseUnit ?? 'نقطة مئوية'} في «{yLabel}» (معامل التحديد{' '}
             <span className="num">{formatNumber(reg.r2, 2)}</span>، <span className="num">{reg.n}</span> سنة).
             {breakeven !== null && breakeven > 0 && (
               <>
@@ -100,6 +102,7 @@ export function OilFiscalSensitivity({ title, indicator, yLabel, wide }: Props) 
                 <ReferenceLine segment={[{ x: x0, y: reg.intercept + reg.slope * x0 }, { x: x1, y: reg.intercept + reg.slope * x1 }]} stroke="var(--series-2)" strokeWidth={2} strokeDasharray="5 4" />
                 <Tooltip cursor={{ strokeDasharray: '3 3' }} content={<ScatterTip yLabel={yLabel} />} />
                 <Scatter data={pairs.map(([year, x, y]) => ({ year, x, y }))} fill="var(--series-1)">
+                  {highlightedYear && pairs.map(([year]) => <Cell key={year} fill={year === highlightedYear ? 'var(--accent)' : 'var(--series-1)'} stroke={year === highlightedYear ? 'var(--text-primary)' : undefined} strokeWidth={2} />)}
                   <LabelList dataKey="year" position="top" style={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
                 </Scatter>
               </ScatterChart>

@@ -38,7 +38,7 @@ export function categoriesOf(series: { id: string; label: string; color: string 
 const fmt = (v: number) => formatNumber(v, Math.abs(v) < 100 ? 2 : 0);
 
 /** دائري حلقي لتركيب مجموع في فترة يختارها القارئ بشريط تمرير، مع حصص كل مكوّن. */
-export function CompositionPie({ series, categories, unit, period, onPeriod }: { series: SeriesLike[]; categories: Category[]; unit?: string | null; period: string | null; onPeriod: (p: string) => void }) {
+export function CompositionPie({ series, categories, unit, period, onPeriod, showPeriodControl = true }: { series: SeriesLike[]; categories: Category[]; unit?: string | null; period: string | null; onPeriod: (p: string) => void; showPeriodControl?: boolean }) {
   const periods = [...new Set(series.flatMap((s) => s.points.map((p) => p[0])))].sort();
   const current = period && periods.includes(period) ? period : periods[periods.length - 1];
   const { slices: raw, total } = slicesOf(current, series, categories);
@@ -46,7 +46,7 @@ export function CompositionPie({ series, categories, unit, period, onPeriod }: {
   const slices = [...raw].sort((a, b) => (a.key === 'others' ? 1 : b.key === 'others' ? -1 : b.value - a.value));
   return (
     <div className="gov-pie">
-      <PeriodSlider periods={periods} current={current} onChange={onPeriod} />
+      {showPeriodControl && <PeriodSlider periods={periods} current={current} onChange={onPeriod} />}
       {slices.length === 0 ? <Empty>لا بيانات لهذه الفترة.</Empty> : (
         <div className="gov-pie-body">
           <div className="gov-pie-chart" role="img" aria-label={`تركيب ${formatPeriod(current)}`}>

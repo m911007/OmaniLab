@@ -7,6 +7,7 @@ import { ChartTooltip } from './ChartTooltip';
 import { ForecastBand } from './ForecastBand';
 
 interface Props {
+  highlightedPeriod?: string;
   series: SeriesItem[];
   unit?: string | null;
   height?: number;
@@ -26,7 +27,7 @@ interface Props {
 const gradId = (c: string) => `bar-${c.replace(/\W/g, '_')}`;
 
 /** أعمدة سنوية مجمّعة أو مكدّسة: زوايا 4px للطرف، فجوة 2px بين المقاطع، وخط أساس صفري. */
-export function ColumnChartView({ series, unit, height = 280, stacked = false, last = 14, oil = null, totalLabel, signColors = false, forecastFrom }: Props) {
+export function ColumnChartView({ highlightedPeriod, series, unit, height = 280, stacked = false, last = 14, oil = null, totalLabel, signColors = false, forecastFrom }: Props) {
   const [hidden, setHidden] = useState<Set<string>>(new Set());
 
   const rows = useMemo(() => {
@@ -81,6 +82,8 @@ export function ColumnChartView({ series, unit, height = 280, stacked = false, l
             </defs>
             <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="2 6" strokeOpacity={0.7} />
             <XAxis dataKey="period" tickFormatter={shortPeriod} stroke="var(--text-muted)" tick={{ fontSize: 13 }} tickLine={false} axisLine={{ stroke: 'var(--border)' }} />
+            {highlightedPeriod && rows.some(({ period }) => period === highlightedPeriod) &&
+              <ReferenceLine x={highlightedPeriod} stroke="var(--accent)" strokeDasharray="4 4" />}
             <YAxis tickFormatter={axisNumber} stroke="var(--text-muted)" tick={{ fontSize: 13 }} tickLine={false} axisLine={false} width={54} />
             {oil && <YAxis yAxisId="oil" orientation="right" tickFormatter={axisNumber} stroke="var(--text-secondary)" tick={{ fontSize: 12, fill: 'var(--text-secondary)' }} tickLine={false} axisLine={false} width={40} domain={[0, 'auto']} />}
             {forecastStart && forecastBefore && <Customized component={<ForecastBand before={forecastBefore} after={forecastStart} />} />}

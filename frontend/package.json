@@ -9,6 +9,7 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "preview": "vite preview",
+    "watch:laravel": "node scripts/watch.mjs",
     "build:laravel": "npm run build && node scripts/publish.mjs"
   },
   "dependencies": {

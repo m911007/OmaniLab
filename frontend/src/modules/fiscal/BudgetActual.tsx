@@ -22,7 +22,7 @@ const VIEWS: ViewOption[] = [
 ];
 
 /** الميزانية الفعلية (الحساب الختامي، وزارة المالية): الإيرادات والمصروفات خطوطًا أو أعمدة، والفائض/العجز، مع سعر النفط يُخفى بزر. */
-export function BudgetActual() {
+export function BudgetActual({ year }: { year?: string } = {}) {
   const { isLoading, error, series, datasets } = useLines(LINES, { from: '2012' });
   const [showOil, setShowOil] = useState(true);
   const oil = useOilOverlay(showOil);
@@ -47,11 +47,11 @@ export function BudgetActual() {
       note="الحساب الختامي السنوي للدولة (وزارة المالية، opendata.gov.om)؛ 2021 غير منشور. الفائض/العجز = إجمالي الإيرادات − إجمالي الإنفاق (الموجب فائض)."
     >
       {(view) => isLoading ? <Loading height={300} /> : error ? <ErrorState error={error} /> : series.length === 0 ? <Empty /> : view === 'bars' ? (
-        <ColumnChartView series={flows} unit={UNIT} height={340} last={14} oil={oil} />
+        <ColumnChartView highlightedPeriod={year} series={flows} unit={UNIT} height={340} last={14} oil={oil} />
       ) : view === 'balance' ? (
-        <ColumnChartView series={balance} unit={UNIT} height={340} last={14} oil={oil} signColors />
+        <ColumnChartView highlightedPeriod={year} series={balance} unit={UNIT} height={340} last={14} oil={oil} signColors />
       ) : (
-        <LineChartView series={flows} unit={UNIT} height={340} oil={oil} />
+        <LineChartView highlightedPeriod={year} series={flows} unit={UNIT} height={340} oil={oil} />
       )}
     </ChartCard>
   );

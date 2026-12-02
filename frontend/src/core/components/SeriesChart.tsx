@@ -1,3 +1,4 @@
+import { SeriesTreemap, TREEMAP_VIEW } from './SeriesTreemap';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useCrosscheckDetail, useCrosschecks, useEntities, useLines, type LineSpec, type SeriesItem } from '../hooks';
 import { entityName, formatPeriod, formatValue, yearOf } from '../format';
@@ -24,6 +25,8 @@ interface Props {
   kind?: 'line' | 'columns' | 'stacked';
   allowRangeBand?: boolean;
   donutLabel?: string;
+  treemapPeriod?: string;
+  highlightedPeriod?: string;
   from?: string;
   to?: string;
   /** توقعات IMF: الخط المتقطع يبدأ من سنة إصدار WEO */
@@ -59,7 +62,7 @@ export interface RangeOption {
 }
 
 /** مخطط معرَّف بالتكوين: يجلب خطوطه ويرسمها مع مصدرها وحداثتها وجدولها البديل. هكذا تُضاف الرسوم دون كود رسم جديد. */
-export function SeriesChart({ title, subtitle, lines, kind = 'line', allowRangeBand, donutLabel, from, to, imfForecast, forecastFromYear, note, callout, height, last, explain, primary: primaryCode = 'OMN', oil: showOil = false, ranges, defaultRange, wide, extraActions }: Props) {
+export function SeriesChart({ title, subtitle, lines, kind = 'line', allowRangeBand, donutLabel, treemapPeriod, highlightedPeriod, from, to, imfForecast, forecastFromYear, note, callout, height, last, explain, primary: primaryCode = 'OMN', oil: showOil = false, ranges, defaultRange, wide, extraActions }: Props) {
   const [oilOn, setOilOn] = useState(true);
   const oilOverlay = useOilOverlay(showOil && oilOn);
   const [pieAt, setPieAt] = useState<string | null>(null);
@@ -151,12 +154,14 @@ export function SeriesChart({ title, subtitle, lines, kind = 'line', allowRangeB
         { value: 'rank', label: 'ترتيب بآخر قيمة', icon: RANK_ICON },
         { value: 'table', label: 'جدول' },
       ]
-    : donutLabel
+    : donutLabel || treemapPeriod
       ? (() => {
           const base = modeViews ?? [{ value: 'chart', label: 'مخطط' }, { value: 'table', label: 'جدول' }];
-          const donut: ViewOption = { value: 'donut', label: donutLabel, icon: DONUT_ICON };
+          const extras: ViewOption[] = [];
+          if (donutLabel) extras.push({ value: 'donut', label: donutLabel, icon: DONUT_ICON });
+          if (treemapPeriod) extras.push(TREEMAP_VIEW);
           const at = base.findIndex((option) => option.value === 'table');
-          return at < 0 ? [...base, donut] : [...base.slice(0, at), donut, ...base.slice(at)];
+          return at < 0 ? [...base, ...extras] : [...base.slice(0, at), ...extras, ...base.slice(at)];
         })()
       : modeViews;
 
@@ -184,16 +189,20 @@ export function SeriesChart({ title, subtitle, lines, kind = 'line', allowRangeB
             <ErrorState error={primary.error} />
           ) : series.length === 0 || (chartView === 'donut' && series.length !== activeLines.length) ? (
             <Empty />
+          ) : chartView === 'treemap' && treemapPeriod ? (
+            <SeriesTreemap key={treemapPeriod} series={series} period={treemapPeriod} unit={unit} />
           ) : chartView === 'donut' ? (
             <DonutChartView series={series} unit={unit} label={donutLabel ?? title} />
           ) : comparable && view === 'rank' ? (
             <RankView series={series} unit={unit} highlight={primaryCode} />
           ) : !comparable && mode === 'pie' ? (
-            <CompositionPie series={series} categories={categoriesOf(series)} unit={unit} period={pieAt} onPeriod={setPieAt} />
+            highlightedPeriod && !series.some((item) => item.points.some(([period, value]) => period === highlightedPeriod && value > 0)) ? (
+              <Empty>لا تتوفر بيانات لهذا العرض في {highlightedPeriod}.</Empty>
+            ) : <CompositionPie series={series} categories={categoriesOf(series)} unit={unit} period={highlightedPeriod ?? pieAt} onPeriod={setPieAt} showPeriodControl={!highlightedPeriod} />
           ) : (comparable ? kind === 'line' : mode === 'lines') ? (
-            <LineChartView series={series} unit={unit} forecastFrom={forecastFrom} height={height} oil={oilOverlay} allowRangeBand={allowRangeBand} />
+            <LineChartView highlightedPeriod={highlightedPeriod} series={series} unit={unit} forecastFrom={forecastFrom} height={height} oil={oilOverlay} allowRangeBand={allowRangeBand} />
           ) : (
-            <ColumnChartView series={series} unit={unit} forecastFrom={forecastFrom} stacked={kind === 'stacked' && (comparable || mode === 'stack')} height={height} last={last} oil={oilOverlay} totalLabel={!comparable && mode === 'stack' ? 'الإجمالي' : undefined} signColors={kind === 'columns' && series.length === 1 && series[0].points.some((p) => p[1] < 0) && series[0].points.some((p) => p[1] > 0)} />
+            <ColumnChartView highlightedPeriod={highlightedPeriod} series={series} unit={unit} forecastFrom={forecastFrom} stacked={kind === 'stacked' && (comparable || mode === 'stack')} height={height} last={last} oil={oilOverlay} totalLabel={!comparable && mode === 'stack' ? 'الإجمالي' : undefined} signColors={kind === 'columns' && series.length === 1 && series[0].points.some((p) => p[1] < 0) && series[0].points.some((p) => p[1] > 0)} />
           )}
           {group && (
             <SourcesPanel

@@ -1,6 +1,19 @@
 # للتطوير المحلي فقط (يُحمَّل تلقائيًا). في الإنتاج: docker compose -f compose.yaml up -d
 # الشبكة data داخلية فلا تسمح بنشر المنافذ، لذا تُوصَل db وredis بشبكة إضافية ليصل إليهما الجهاز المضيف.
 services:
+  app:
+    volumes:
+      - ./public:/app/public:ro
+  frontend-dev:
+    image: node:22-alpine
+    working_dir: /app/frontend
+    command: ["sh", "-c", "npm ci && exec npm run watch:laravel"]
+    volumes:
+      - ./frontend:/app/frontend
+      - frontend_node_modules:/app/frontend/node_modules
+      - frontend_dist:/app/frontend/dist
+      - ./public:/app/public
+    restart: unless-stopped
   db:
     ports: ["127.0.0.1:${DB_FORWARD_PORT:-5434}:5432"]
     networks: [data, devhost]
@@ -9,3 +22,7 @@ services:
     networks: [data, devhost]
 networks:
   devhost: {}
+
+volumes:
+  frontend_node_modules: {}
+  frontend_dist: {}

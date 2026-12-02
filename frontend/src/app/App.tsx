@@ -26,11 +26,11 @@ const WorldHub = hub('WorldHub');
 const GlobalHub = hub('GlobalHub');
 
 /** يحوّل رابطًا قديمًا إلى مكانه الجديد مع الحفاظ على قسم الصفحة (#) والاستعلام. */
-export function Moved({ to }: { to: string }) {
+export function Moved({ to, defaultHash }: { to: string; defaultHash?: string }) {
   const { hash, search } = useLocation();
   const params = useParams();
   const target = to.replace(/:(\w+)/g, (_, k: string) => params[k] ?? '').replace(/\/$/, '');
-  return <Navigate replace to={{ pathname: target || '/', hash, search }} />;
+  return <Navigate replace to={{ pathname: target || '/', hash: hash || defaultHash, search }} />;
 }
 const GccPage = lazy(() => import('@/modules/gcc/GccPage'));
 const PeersPage = lazy(() => import('@/modules/peers/PeersPage'));
@@ -100,7 +100,7 @@ export function App() {
               <Route path="market-intel" element={<MarketIntelPage />} />
               <Route path="market-intel/chains" element={<ChainsPage />} />
               <Route path="market-intel/chains/:slug" element={<ChainsPage />} />
-              <Route path="income-sources" element={<Moved to="/fiscal/revenue" />} />
+              <Route path="income-sources" element={<Moved to="/fiscal" defaultHash="#revenue-composition" />} />
               <Route path="oman" element={<Navigate replace to={{ pathname: '/', hash: '#topics' }} />} />
               <Route path="growth/:tab?" element={<GrowthHub />} />
               <Route path="prices-living/:tab?" element={<PricesLivingHub />} />
@@ -117,6 +117,9 @@ export function App() {
               <Route path="global/:tab?" element={<GlobalHub />} />
               <Route path="gcc" element={<GccPage />} />
               <Route path="peers" element={<PeersPage />} />
+              <Route path="fiscal/gulf" element={<Moved to="/fiscal" />} />
+              <Route path="fiscal/spending" element={<Moved to="/fiscal" defaultHash="#spending" />} />
+              <Route path="fiscal/revenue" element={<Moved to="/fiscal" defaultHash="#revenue-composition" />} />
               <Route path="fiscal/budget" element={<Moved to="/fiscal" />} />
               <Route path="fiscal/:tab?" element={<FiscalHub />} />
               <Route path="society" element={<Moved to="/human" />} />

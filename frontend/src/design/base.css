@@ -1059,3 +1059,25 @@ html[dir='rtl'] .nav-toggle svg { transform: scaleX(-1); }
   .annual-donut__figure { width: min(100%, 240px); justify-self: center; }
   .annual-donut__legend li { gap: 7px; }
 }
+
+.hub-tabs--section-anchor {
+  inset-block-start: 76px;
+  block-size: 49px;
+  align-items: center;
+  z-index: 10;
+}
+.hub-tabs--section-anchor .hub-tab { white-space: nowrap; }
+@media (max-width: 900px) {
+  .hub-tabs--section-anchor { inset-block-start: 64px; }
+}
+
+/* Recharts applies some tooltip colors inline, including series fills that may be black. */
+.recharts-default-tooltip {
+  background-color: var(--surface-1) !important;
+  border-color: var(--border) !important;
+  color: var(--text-primary);
+}
+.recharts-default-tooltip :is(.recharts-tooltip-label, .recharts-tooltip-item-name, .recharts-tooltip-item-separator, .recharts-tooltip-item-value, .recharts-tooltip-item-unit) {
+  color: var(--text-primary);
+}
+.tooltip, .tx-tooltip { color: var(--text-primary); }

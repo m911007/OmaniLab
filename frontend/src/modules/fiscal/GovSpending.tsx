@@ -1,3 +1,4 @@
+import { SeriesTreemap, TREEMAP_VIEW } from '@/core/components/SeriesTreemap';
 import { useMemo, useState } from 'react';
 import { ChartCard, type ViewOption } from '@/core/components/ChartCard';
 import { CompositionPie, type Category } from '@/core/components/CompositionPie';
@@ -7,17 +8,20 @@ import { LineChartView } from '@/core/components/LineChartView';
 import { Empty, ErrorState, Loading } from '@/core/components/States';
 import { formatNumber } from '@/core/format';
 import { useLines, type LineSpec } from '@/core/hooks';
+import type { FiscalKey } from './useFiscalData';
 import { useOilOverlay } from '@/core/oilOverlay';
 
+type FiscalCategory = Category & { key: FiscalKey };
+
 /** وجوه الصرف بألوان متدرجة التناغم: من الأزرق البارد (الأمن والإدارة) إلى الدافئ (الدعم). */
-export const CATEGORIES: Category[] = [
+export const CATEGORIES: FiscalCategory[] = [
   { key: 'mof.exp_defense', label: 'الدفاع والأمن', color: 'var(--series-1)' },
   { key: 'mof.exp_civil', label: 'الوزارات المدنية', color: 'var(--series-5)' },
   { key: 'mof.exp_other_current', label: 'خدمة الدين وأخرى', color: 'var(--series-7)' },
   { key: 'mof.exp_investment', label: 'الاستثمار والتنمية', color: 'var(--series-3)' },
   { key: 'mof.exp_contributions', label: 'المساهمات والدعم', color: 'var(--series-2)' },
 ];
-export const REVENUE_CATEGORIES: Category[] = [
+export const REVENUE_CATEGORIES: FiscalCategory[] = [
   { key: 'mof.rev_oil', label: 'النفط', color: 'var(--series-2)' },
   { key: 'mof.rev_gas', label: 'الغاز', color: 'var(--series-4)' },
   { key: 'mof.rev_other', label: 'إيرادات أخرى', color: 'var(--series-3)' },
@@ -39,6 +43,7 @@ export function toShares<T extends { points: [string, number][] }>(series: T[]):
 const UNIT = 'مليار ريال عُماني';
 
 interface BreakdownProps {
+  year?: string;
   title: string;
   subtitle: string;
   note: string;
@@ -63,7 +68,7 @@ interface BreakdownProps {
 }
 
 /** تفصيل سنوي لمجموع (الإنفاق أو الإيراد): مكدّس مع الإجمالي، أو خطوط، أو دائري بشريط تمرير للسنوات، أو جدول. */
-export function Breakdown({ title, subtitle, note, categories, totalLabel, oil: oilAvailable = false, shares = false, pie = true, pieNote, from = '2012', unit = UNIT, defaultView = 'stack', entity = 'OMN' }: BreakdownProps) {
+export function Breakdown({ year, title, subtitle, note, categories, totalLabel, oil: oilAvailable = false, shares = false, pie = true, pieNote, from = '2012', unit = UNIT, defaultView = 'stack', entity = 'OMN' }: BreakdownProps) {
   const lines = useMemo<LineSpec[]>(() => categories.map((c) => ({ indicator: c.key, entity, label: c.label, color: c.color })), [categories]);
   const { isLoading, error, series, datasets } = useLines(lines, { from });
   const [showOil, setShowOil] = useState(true);
@@ -88,33 +93,31 @@ export function Breakdown({ title, subtitle, note, categories, totalLabel, oil: 
       subtitle={`${subtitle} — ${unit}`}
       datasets={datasets}
       table={table}
-      views={viewsFor(shares, pie)}
-      defaultView={defaultView}
+      views={year ? [TREEMAP_VIEW, ...viewsFor(shares, pie)] : viewsFor(shares, pie)}
+      defaultView={year ? 'treemap' : defaultView}
       actions={oilAvailable ? <OilToggle on={showOil} onChange={setShowOil} /> : undefined}
       note={note}
     >
-      {(view) => isLoading ? <Loading height={300} /> : error ? <ErrorState error={error} /> : series.length === 0 ? <Empty /> : view === 'pie' ? (
-        <><CompositionPie series={series} categories={categories} unit={unit} period={picked} onPeriod={setPicked} />{pieNote && <p className="muted" style={{ fontSize: 12 }}>{pieNote}</p>}</>
+      {(view) => isLoading ? <Loading height={300} /> : error ? <ErrorState error={error} /> : series.length === 0 ? <Empty /> : view === 'treemap' && year ? (
+        <SeriesTreemap key={year} series={series} period={year} unit={unit} />
+      ) : view === 'pie' ? (
+        <>{year && !years.includes(year) ? <Empty>لا تتوفر بيانات لهذه السنة.</Empty> : <CompositionPie series={series} categories={categories} unit={unit} period={year ?? picked} onPeriod={setPicked} showPeriodControl={!year} />}{pieNote && <p className="muted" style={{ fontSize: 12 }}>{pieNote}</p>}</>
       ) : view === 'share' ? (
-        <ColumnChartView series={toShares(series)} unit="%" height={340} stacked last={14} />
+        <ColumnChartView highlightedPeriod={year} series={toShares(series)} unit="%" height={340} stacked last={14} />
       ) : view === 'lines' ? (
-        <LineChartView series={series} unit={unit} height={340} oil={oil} />
+        <LineChartView highlightedPeriod={year} series={series} unit={unit} height={340} oil={oil} />
       ) : (
-        <ColumnChartView series={series} unit={unit} height={340} stacked last={14} totalLabel={totalLabel} oil={oil} />
+        <ColumnChartView highlightedPeriod={year} series={series} unit={unit} height={340} stacked last={14} totalLabel={totalLabel} oil={oil} />
       )}
     </ChartCard>
   );
 }
 
-export function GovSpending() {
-  return <Breakdown title="أوجه صرف الحكومة (الحساب الختامي)" subtitle="وزارة المالية" shares categories={CATEGORIES} totalLabel="إجمالي الإنفاق العام" note="الحساب الختامي السنوي لوزارة المالية (opendata.gov.om)؛ 2021 غير منشور. «خدمة الدين وأخرى» مشتقة (جملة الجارية − الدفاع − المدنية) وتشمل خدمة الدين وبنودًا أخرى. الإجمالي هو مجموع الوجوه الخمسة." />;
+export function GovSpending({ year }: { year?: string } = {}) {
+  return <Breakdown year={year} title="أوجه صرف الحكومة (الحساب الختامي)" subtitle="وزارة المالية" shares categories={CATEGORIES} totalLabel="إجمالي الإنفاق العام" note="الحساب الختامي السنوي لوزارة المالية (opendata.gov.om)؛ 2021 غير منشور. «خدمة الدين وأخرى» مشتقة (جملة الجارية − الدفاع − المدنية) وتشمل خدمة الدين وبنودًا أخرى. الإجمالي هو مجموع الوجوه الخمسة." />;
 }
 
-export function RevenueSources() {
-  return <Breakdown oil shares title="مصادر الدخل" subtitle="وزارة المالية" categories={REVENUE_CATEGORIES} totalLabel="إجمالي الإيرادات" note="الحساب الختامي السنوي لوزارة المالية (opendata.gov.om)؛ 2021 غير منشور. «إيرادات أخرى» = إجمالي الإيرادات − النفط − الغاز، وتشمل الإيرادات الجارية (الضرائب والرسوم وغيرها) والرأسمالية." />;
-}
-
-export const FINANCING_CATEGORIES: Category[] = [
+export const FINANCING_CATEGORIES: FiscalCategory[] = [
   { key: 'mof.fin_external_net', label: 'اقتراض خارجي (صافي)', color: 'var(--series-1)' },
   { key: 'mof.fin_domestic_net', label: 'اقتراض محلي (صافي)', color: 'var(--series-5)' },
   { key: 'mof.fin_reserves', label: 'من الاحتياطيات', color: 'var(--series-3)' },

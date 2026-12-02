@@ -8,7 +8,7 @@ import { breakevenOilPrice } from './metrics';
 import { BREAKEVEN_KEYS, useFiscalData } from './useFiscalData';
 
 /** سعر النفط الفعلي مقابل سعر التعادل التقريبي: السنوات التي يعلو فيها الأول الثاني فائض، وعكسها عجز. */
-export function BreakevenChart() {
+export function BreakevenChart({ year }: { year?: string } = {}) {
   const { isLoading, error, m, datasets } = useFiscalData(BREAKEVEN_KEYS);
   const be = useMemo(() => breakevenOilPrice(m['ncsi.OIL_PRICE'], m['mof.balance'], m['mof.rev_oil']), [m]);
   const series = useMemo<SeriesItem[]>(() => [
@@ -22,7 +22,7 @@ export function BreakevenChart() {
   return (
     <ChartCard wide title="سعر النفط مقابل سعر التعادل" subtitle="دولار للبرميل — مشتق من الحساب الختامي وسعر نفط عُمان (المركز الوطني للإحصاء)" datasets={datasets} table={table}
       note="سعر التعادل = السعر × (1 − الرصيد ÷ إيراد النفط): السعر الذي كان يصفّر العجز لو تغيّر إيراد النفط وحده بنسبة السعر. تقدير تقريبي بإنتاج ثابت ولا يعكس تغيّر الإنتاج أو الإنفاق.">
-      {() => isLoading ? <Loading height={300} /> : error ? <ErrorState error={error} /> : <LineChartView series={series} unit="$/برميل" height={300} />}
+      {() => isLoading ? <Loading height={300} /> : error ? <ErrorState error={error} /> : <LineChartView highlightedPeriod={year} series={series} unit="$/برميل" height={300} />}
     </ChartCard>
   );
 }

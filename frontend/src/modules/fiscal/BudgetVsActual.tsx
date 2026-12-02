@@ -23,7 +23,7 @@ function tint(rate: number, goodWhenHigh: boolean): string {
 }
 
 /** هل التزمت الحكومة بميزانيتها؟ المعتمد مقابل الفعلي، مع جدول حراري لنسبة التنفيذ. */
-export function BudgetVsActual() {
+export function BudgetVsActual({ year }: { year?: string } = {}) {
   const { isLoading, error, m, datasets } = useFiscalData(MOF_KEYS);
   const [measure, setMeasure] = useState<Measure>('exp');
   const cur = MEASURES.find((x) => x.value === measure)!;
@@ -42,11 +42,11 @@ export function BudgetVsActual() {
       note="نسبة التنفيذ = الفعلي ÷ المعتمد. إيراد أعلى من المعتمد أو إنفاق أدنى منه أفضل انضباطًا؛ 2021 غير منشور.">
       {() => isLoading ? <Loading height={320} /> : error ? <ErrorState error={error} /> : (
         <>
-          <ColumnChartView series={series} unit="مليار ريال عُماني" height={300} last={14} signColors={false} />
+          <ColumnChartView highlightedPeriod={year} series={series} unit="مليار ريال عُماني" height={300} last={14} signColors={false} />
           <h4 className="ga-h">نسبة التنفيذ %</h4>
           <div className="heat-scroll">
             <table className="heat-table" aria-label="نسبة تنفيذ الميزانية">
-              <thead><tr><th />{shown.map((y) => <th key={y} className="num">{y}</th>)}</tr></thead>
+              <thead><tr><th />{shown.map((y) => <th key={y} className="num" aria-current={y === year ? "true" : undefined}>{y}</th>)}</tr></thead>
               <tbody>
                 <tr><th scope="row">الإيرادات</th>{shown.map((y) => { const r = revRate.get(y); return <td key={y} className="plain num" style={r === undefined ? undefined : { background: tint(r, true) }}>{r === undefined ? '—' : formatNumber(r, 0)}</td>; })}</tr>
                 <tr><th scope="row">الإنفاق</th>{shown.map((y) => { const r = expRate.get(y); return <td key={y} className="plain num" style={r === undefined ? undefined : { background: tint(r, false) }}>{r === undefined ? '—' : formatNumber(r, 0)}</td>; })}</tr>

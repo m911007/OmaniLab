@@ -21,8 +21,9 @@ export function bridgeSteps(revenue: number, spending: { label: string; value: n
   const steps: Step[] = [{ label: 'الإيرادات', range: [0, revenue], value: revenue, kind: 'total' }];
   let running = revenue;
   for (const s of spending) {
-    steps.push({ label: s.label, range: [running - s.value, running], value: -s.value, kind: 'down' });
-    running -= s.value;
+    const next = running - s.value;
+    steps.push({ label: s.label, range: [Math.min(next, running), Math.max(next, running)], value: -s.value, kind: 'down' });
+    running = next;
   }
   steps.push({ label: running >= 0 ? 'الفائض' : 'العجز', range: running >= 0 ? [0, running] : [running, 0], value: running, kind: 'result' });
   return steps;
@@ -31,20 +32,33 @@ export function bridgeSteps(revenue: number, spending: { label: string; value: n
 const fill = (s: Step) => (s.kind === 'total' ? 'var(--series-3)' : s.kind === 'down' ? 'var(--series-2)' : s.value >= 0 ? 'var(--good)' : 'var(--critical)');
 
 /** من الإيراد إلى الرصيد: جسر (Waterfall) لسنة يختارها القارئ بشريط تمرير، يبيّن أين ذهب كل ريال من الإيراد. */
-export function FiscalBridge() {
+export function FiscalBridge({ year: selectedYear }: { year?: string } = {}) {
   const { isLoading, error, m, datasets } = useFiscalData(MOF_KEYS);
   const years = useMemo(() => [...m['mof.rev_total'].keys()].filter((y) => CATEGORIES.every((c) => m[c.key as 'mof.exp_defense'].has(y))).sort(), [m]);
   const [picked, setPicked] = useState<string | null>(null);
-  const year = picked && years.includes(picked) ? picked : years[years.length - 1];
-  const steps = useMemo(() => year ? bridgeSteps(m['mof.rev_total'].get(year)!, CATEGORIES.map((c) => ({ label: SHORT[c.label] ?? c.label, value: m[c.key as 'mof.exp_defense'].get(year)! }))) : [], [m, year]);
+  const year = selectedYear ?? (picked && years.includes(picked) ? picked : years[years.length - 1]);
+  const steps = useMemo(() => {
+    if (!year || !years.includes(year)) return [];
+    const spending = CATEGORIES.map((category) => ({
+      label: SHORT[category.label] ?? category.label,
+      value: m[category.key as 'mof.exp_defense'].get(year)!,
+    }));
+    const revenue = m['mof.rev_total'].get(year)!;
+    const officialBalance = m['mof.balance'].get(year);
+    if (officialBalance != null) {
+      const difference = revenue - officialBalance - spending.reduce((sum, item) => sum + item.value, 0);
+      if (Math.abs(difference) > 0.000001) spending.push({ label: 'فرق التسوية', value: difference });
+    }
+    return bridgeSteps(revenue, spending);
+  }, [m, year, years]);
 
   return (
     <ChartCard wide title="من الإيراد إلى الرصيد" subtitle="مليار ريال عُماني — وزارة المالية (الحساب الختامي)" datasets={datasets}
-      note="كل شريط عائم يبدأ من مستوى ما تبقّى من الإيراد وينتهي بعد خصم الوجه. الأخضر/الأحمر هو الرصيد النهائي (فائض/عجز)."
+      note="تُخصم بنود الإنفاق من الإيرادات. يظهر فرق التسوية عند اختلاف الرصيد المحسوب من البنود عن الرصيد المنشور."
       table={steps.length ? { columns: ['البند', 'القيمة (مليار ر.ع)'], rows: steps.map((s) => [s.label, formatNumber(s.value, 2)]) } : undefined}>
-      {() => isLoading ? <Loading height={320} /> : error ? <ErrorState error={error} /> : !year ? <Empty /> : (
+      {() => isLoading ? <Loading height={320} /> : error ? <ErrorState error={error} /> : !year || !years.includes(year) ? <Empty>لا يتوفر تفصيل كامل لبنود الإنفاق لهذه السنة.</Empty> : (
         <>
-          <PeriodSlider periods={years} current={year} onChange={setPicked} />
+          {selectedYear == null && <PeriodSlider periods={years} current={year} onChange={setPicked} />}
           <div className="chart-wrap" style={{ height: 320 }} role="img" aria-label={`جسر الإيراد إلى الرصيد ${year}`}>
             <ResponsiveContainer>
               <BarChart data={steps} margin={{ top: 22, right: 12, bottom: 0, left: 0 }}>

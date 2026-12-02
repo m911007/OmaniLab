@@ -11,6 +11,7 @@ import { Segmented } from './Segmented';
 export const OIL_COLOR = 'var(--text-secondary)';
 
 interface Props {
+  highlightedPeriod?: string;
   series: SeriesItem[];
   unit?: string | null;
   height?: number;
@@ -57,7 +58,7 @@ export const MAX_LINES = 4;
  * يختار الشكل بحسب البيانات: أرقام منفردة إن قلّت النقاط، ونطاق «بقية الدول» إن زادت الخطوط عن أربعة،
  * ومتوسط متحرك اختياري للشهري المتذبذب، وعرض «مؤشَّر = 100» على محور واحد بديلًا عن محور النفط الثاني.
  */
-export function LineChartView({ series, unit, height = 280, forecastFrom, zeroLine = true, oil = null, allowRangeBand = true }: Props) {
+export function LineChartView({ highlightedPeriod, series, unit, height = 280, forecastFrom, zeroLine = true, oil = null, allowRangeBand = true }: Props) {
   const canShowRangeBand = allowRangeBand && series.length > MAX_LINES;
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   const [mode, setMode] = useState<'band' | 'lines'>('lines');
@@ -186,6 +187,8 @@ export function LineChartView({ series, unit, height = 280, forecastFrom, zeroLi
           <ComposedChart data={rows} margin={{ top: 8, right: sideLabels ? GUTTER : dualAxis ? 4 : labelEnds ? 48 : 12, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="2 6" strokeOpacity={0.7} />
             <XAxis dataKey="period" tickFormatter={shortPeriod} stroke="var(--text-muted)" tick={{ fontSize: 13 }} tickLine={false} axisLine={{ stroke: 'var(--border)' }} minTickGap={28} />
+            {highlightedPeriod && rows.some(({ period }) => period === highlightedPeriod) &&
+              <ReferenceLine x={highlightedPeriod} stroke="var(--accent)" strokeDasharray="4 4" />}
             <YAxis tickFormatter={axisNumber} stroke="var(--text-muted)" tick={{ fontSize: 13 }} tickLine={false} axisLine={false} width={54} domain={['auto', 'auto']} />
             {dualAxis && oil && <YAxis yAxisId="oil" orientation="right" tickFormatter={axisNumber} stroke={OIL_COLOR} tick={{ fontSize: 12, fill: OIL_COLOR }} tickLine={false} axisLine={false} width={40} domain={[0, 'auto']} label={{ value: 'النفط $', angle: 0, position: 'insideTopRight', offset: 0, fontSize: 11, fill: OIL_COLOR }} />}
             <Tooltip content={<ChartTooltip unit={shownUnit} forecastFrom={forecastFrom} />} cursor={{ stroke: 'var(--text-muted)', strokeDasharray: '3 3' }} />
